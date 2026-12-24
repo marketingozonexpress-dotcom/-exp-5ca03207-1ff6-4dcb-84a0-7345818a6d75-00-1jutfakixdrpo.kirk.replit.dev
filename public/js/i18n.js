@@ -1,5 +1,6 @@
 // Traductions arabes (clé = texte français)
 export const AR = {
+"Télécharger l'application Android": "تحميل تطبيق أندرويد",
 "Adresse du serveur": "عنوان الخادم",
 "6 caractères minimum": "6 أحرف على الأقل",
 "Absence": "غياب",

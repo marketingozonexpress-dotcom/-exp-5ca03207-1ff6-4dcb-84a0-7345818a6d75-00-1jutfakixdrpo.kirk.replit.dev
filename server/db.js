@@ -127,6 +127,7 @@ const id = (prefix) => `${prefix}_${crypto.randomBytes(6).toString('hex')}`;
 
 const db = {
   MODE, ready, load, save, commit, hasPending, reset, id,
+  firestore: () => firestore, prefix: PREFIX,
   flush: () => (MODE === 'file' ? flushFile() : commit()),
   track(promise) { pendingTasks.push(promise); return promise; },
   meta: () => load().meta,

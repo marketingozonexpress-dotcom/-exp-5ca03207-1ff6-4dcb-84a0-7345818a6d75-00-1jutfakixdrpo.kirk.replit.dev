@@ -1,7 +1,0 @@
-rules_version = '2';
-// Fichiers (photos, justificatifs, pièces jointes) servis uniquement via l'API.
-service firebase.storage {
-  match /b/{bucket}/o {
-    match /{allPaths=**} { allow read, write: if false; }
-  }
-}

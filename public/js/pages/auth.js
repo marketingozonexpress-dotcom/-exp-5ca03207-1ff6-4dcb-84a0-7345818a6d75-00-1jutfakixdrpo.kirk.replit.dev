@@ -31,6 +31,7 @@ export function loginPage(root, onLogin) {
         </form>
         <div class="row" style="margin:22px 0 0;gap:12px"><div style="height:1px;background:var(--line);flex:1"></div><span class="small muted">${t('Nouvelle famille ?')}</span><div style="height:1px;background:var(--line);flex:1"></div></div>
         <a href="#/register" class="btn ghost block" style="margin-top:14px;height:50px">${icon('sparkle')} ${t('Demande d’inscription en ligne')}</a>
+        <a href="/download/ValleySchool.apk" id="apkLink" class="btn ghost block hide" style="margin-top:10px;height:50px" download>${icon('smartphone')} ${t("Télécharger l'application Android")}</a>
         <div class="demo">
           <b>${t('Comptes de démonstration')}</b>
           <div class="grid g3" style="margin-top:10px;gap:8px">
@@ -43,6 +44,9 @@ export function loginPage(root, onLogin) {
     </section>
   </div>`;
   $('#authLang').onclick = () => { setLang(state.lang === 'ar' ? 'fr' : 'ar'); loginPage(root, onLogin); };
+  if (/android/i.test(navigator.userAgent) && !window.VSApp) {
+    fetch('/download/ValleySchool.apk', { method: 'HEAD' }).then((r) => { if (r.ok && /android|octet/.test(r.headers.get('content-type') || '')) $('#apkLink')?.classList.remove('hide'); }).catch(() => {});
+  }
   const form = $('#loginForm');
   root.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => {
     const [i, p] = b.dataset.demo.split('|');

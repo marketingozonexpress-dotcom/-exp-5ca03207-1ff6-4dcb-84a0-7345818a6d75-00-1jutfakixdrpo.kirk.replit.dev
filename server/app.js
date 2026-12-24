@@ -12,10 +12,22 @@ const UPLOAD_DIR = path.join(__dirname, '..', 'public', 'uploads');
 const FIREBASE = db.MODE === 'firestore';
 if (!FIREBASE) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-let bucket = null;
-function storageBucket() {
-  if (!bucket) { const admin = require('firebase-admin'); if (!admin.apps.length) admin.initializeApp(); bucket = admin.storage().bucket(); }
-  return bucket;
+// Sur Firebase, les fichiers envoyés sont stockés dans Firestore (collection vs_files),
+// découpés en morceaux de 900 Ko : aucun service supplémentaire à configurer.
+const CHUNK = 900 * 1024;
+async function storeFile(name, buf, contentType) {
+  const fs_ = db.firestore();
+  const ref = fs_.collection(db.prefix + 'files').doc(name);
+  const n = Math.ceil(buf.length / CHUNK) || 1;
+  for (let i = 0; i < n; i++) await ref.collection('chunks').doc(String(i)).set({ i, data: buf.subarray(i * CHUNK, (i + 1) * CHUNK) });
+  await ref.set({ contentType, size: buf.length, chunks: n, createdAt: new Date().toISOString() });
+}
+async function readFile(name) {
+  const ref = db.firestore().collection(db.prefix + 'files').doc(name);
+  const meta = await ref.get();
+  if (!meta.exists) return null;
+  const snap = await ref.collection('chunks').orderBy('i').get();
+  return { contentType: meta.data().contentType, buf: Buffer.concat(snap.docs.map((d) => Buffer.from(d.data().data))) };
 }
 
 // Chargement des données (+ données de démonstration au tout premier démarrage)
@@ -80,7 +92,7 @@ function saveDataUrl(dataUrl, prefix = 'f') {
   const name = `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}.${ext}`;
   if (FIREBASE) {
     const contentType = m[1] === 'application/pdf' ? 'application/pdf' : `image/${ext === 'jpg' ? 'jpeg' : ext}`;
-    db.track(storageBucket().file(`uploads/${name}`).save(buf, { resumable: false, contentType, metadata: { cacheControl: 'public, max-age=31536000' } }));
+    db.track(storeFile(name, buf, contentType));
   } else {
     fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
   }
@@ -579,17 +591,17 @@ api.post('/notifications/read-all', wrap((req) => {
 app.use('/api', api);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue.' }));
 
-/* ---------------------------------------------------------------- fichiers envoyés (Firebase Storage) */
+/* ---------------------------------------------------------------- fichiers envoyés (Firebase) */
 if (FIREBASE) {
   app.get('/uploads/:name', async (req, res) => {
     const name = String(req.params.name).replace(/[^\w.-]/g, '');
     try {
-      const file = storageBucket().file(`uploads/${name}`);
-      const [meta] = await file.getMetadata();
-      res.setHeader('Content-Type', meta.contentType || 'application/octet-stream');
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      file.createReadStream().on('error', () => res.status(404).end()).pipe(res);
-    } catch (_) { res.status(404).end(); }
+      const f = await readFile(name);
+      if (!f) return res.status(404).end();
+      res.setHeader('Content-Type', f.contentType || 'application/octet-stream');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable'); // mis en cache par le CDN Firebase
+      res.end(f.buf);
+    } catch (e) { console.error(e); res.status(500).end(); }
   });
 }
 

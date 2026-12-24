@@ -9,7 +9,7 @@
     "dev": "node --watch server.js",
     "reset-demo": "node server/seed.js --force",
     "firebase:emulators": "firebase emulators:start",
-    "firebase:deploy": "firebase deploy --only hosting,functions,firestore,storage",
+    "firebase:deploy": "firebase deploy --only hosting,functions,firestore",
     "firebase:seed": "VS_STORAGE=firestore node server/seed.js --force"
   },
   "engines": {

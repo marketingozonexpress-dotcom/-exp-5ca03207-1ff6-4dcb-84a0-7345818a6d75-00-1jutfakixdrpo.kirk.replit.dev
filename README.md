@@ -12,7 +12,7 @@ avec un **profil complet pour le père et pour la mère** de chaque élève.
 
 ## Mise en ligne sur Firebase
 
-Hosting + Cloud Functions + Firestore + Storage : voir **[FIREBASE.md](FIREBASE.md)** (`npm run firebase:deploy`).
+Hosting + Cloud Functions + Firestore, déploiement automatique par GitHub Actions : voir **[FIREBASE.md](FIREBASE.md)** (`npm run firebase:deploy`).
 
 ## Démarrer en local
 
