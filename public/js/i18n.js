@@ -1,5 +1,6 @@
 // Traductions arabes (clé = texte français)
 export const AR = {
+"Adresse du serveur": "عنوان الخادم",
 "6 caractères minimum": "6 أحرف على الأقل",
 "Absence": "غياب",
 "Absence justifiée": "غياب مبرر",

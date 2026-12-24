@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valley School</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;box-sizing:border-box;
+font-family:system-ui,-apple-system,Roboto,sans-serif;color:#fff;text-align:center;background:radial-gradient(900px 600px at 50% 35%,#0B3A66,#00264A 50%,#001631)}
+img{width:110px;height:110px;border-radius:8px;animation:f 3s ease-in-out infinite}
+@keyframes f{50%{transform:translateY(-6px)}}
+h1{font-family:Georgia,serif;font-weight:400;letter-spacing:.3em;font-size:22px;margin:4px 0 0}
+p{color:rgba(255,255,255,.75);max-width:320px;margin:0;line-height:1.5}
+button{height:50px;padding:0 26px;border:0;border-radius:14px;background:#DB793C;color:#fff;font-weight:700;font-size:16px}
+.ghost{background:rgba(255,255,255,.1);font-size:14px;height:42px}
+.box{display:none;width:100%;max-width:340px;flex-direction:column;gap:10px;margin-top:6px}
+input{height:46px;border-radius:12px;border:0;padding:0 14px;font-size:15px}
+small{color:rgba(255,255,255,.5)}
+</style></head><body>
+<img src="logo.png" alt="">
+<h1>VALLEY SCHOOL</h1>
+<p>Connexion impossible pour le moment.<br>Vérifiez votre connexion Internet puis réessayez.</p>
+<p dir="rtl">تعذّر الاتصال حالياً. تحقّق من الإنترنت ثم أعد المحاولة.</p>
+<button onclick="VSApp.reload()">Réessayer · إعادة المحاولة</button>
+<button class="ghost" onclick="document.getElementById('b').style.display='flex'">⚙️ Adresse du serveur</button>
+<div class="box" id="b">
+  <input id="u" inputmode="url" placeholder="https://ecole.gslavallee.com">
+  <button onclick="VSApp.setServer(document.getElementById('u').value)">Enregistrer</button>
+  <button class="ghost" onclick="VSApp.resetServer()">Adresse par défaut</button>
+</div>
+<small>05 22 69 43 42 · contact@gslavallee.com</small>
+<script>try{document.getElementById('u').value=VSApp.getServer()}catch(e){}</script>
+</body></html>

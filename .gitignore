@@ -7,3 +7,6 @@ mobile/android/
 mobile/ios/
 .env
 data/.secret
+mobile/android-apk/build/
+mobile/android-apk/keystore/
+mobile/android-apk/*.apk

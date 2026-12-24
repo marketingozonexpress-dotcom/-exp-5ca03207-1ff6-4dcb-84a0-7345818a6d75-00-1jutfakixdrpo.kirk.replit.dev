@@ -7,7 +7,8 @@ export async function profilePage(ctx) {
   const u = state.user;
   const parent = u.role === 'parent';
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const nativeApp = !!window.VSApp;
+  const standalone = nativeApp || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   el.innerHTML = `<div class="grid g21" style="align-items:start">
     <div class="stack">
       ${u.mustChangePassword ? `<div class="banner">${icon('key')}<span>${t('Pour sécuriser votre compte, veuillez choisir un nouveau mot de passe personnel.')}</span></div>` : ''}
@@ -35,7 +36,7 @@ export async function profilePage(ctx) {
         <div class="stack">${field(t('Mot de passe actuel'), 'current', { type: 'password' })}${field(t('Nouveau mot de passe'), 'next', { type: 'password', ph: t('6 caractères minimum') })}<button class="btn">${t('Changer le mot de passe')}</button></div></form>
       <div class="card"><div class="card-h"><h3>${icon('smartphone')} ${t("Application mobile")}</h3></div>
         <p class="small muted" style="margin-top:0">${t('Installez Valley School sur votre téléphone pour un accès rapide et les notifications.')}</p>
-        ${standalone ? `<span class="badge green">${icon('check', 'sm')} ${t('Application installée')}</span>` : isIOS
+        ${standalone ? `<span class="badge green">${icon('check', 'sm')} ${t('Application installée')}</span>${nativeApp ? `<button class="btn xs ghost" id="srv" style="margin-inline-start:8px">${icon('globe', 'sm')} ${t('Adresse du serveur')}</button>` : ''}` : isIOS
           ? `<div class="small" style="padding:12px;border-radius:12px;background:var(--bg)">🍎 ${t('Sur iPhone : touchez')} <b>${t('Partager')}</b> ⬆️ ${t('puis')} <b>${t("« Sur l'écran d'accueil »")}</b>.</div>`
           : `<button class="btn orange block" id="inst">${icon('download', 'sm')} ${t("Installer l'application")}</button><div class="xs muted" style="margin-top:8px">${t('Android : menu ⋮ → « Installer l’application » si le bouton ne réagit pas.')}</div>`}
       </div>
@@ -50,6 +51,8 @@ export async function profilePage(ctx) {
   el.querySelector('#pw').onsubmit = async (e) => { e.preventDefault(); try { await put('/me/password', formData(e.target)); e.target.reset(); await refreshMe(); toast(t('Mot de passe modifié')); } catch (err) { toastErr(err); } };
   el.querySelector('#out').onclick = () => logout();
   el.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { setLang(b.dataset.l); location.reload(); });
+  const srv = el.querySelector('#srv');
+  if (srv) srv.onclick = () => { const u = prompt(t('Adresse du serveur'), window.VSApp.getServer()); if (u) window.VSApp.setServer(u); };
   const inst = el.querySelector('#inst');
   if (inst) inst.onclick = async () => { const p = window.__installPrompt; if (!p) return toast(t('Utilisez le menu du navigateur → Installer'), 'err'); p.prompt(); await p.userChoice; window.__installPrompt = null; };
 }
