@@ -100,11 +100,11 @@ function seed() {
     father: { firstName: 'Tarik', lastName: 'Lazrak', phone: '0644000001', email: 't.lazrak@demo.ma', profession: 'Pilote', employer: 'Royal Air Maroc' },
     mother: { firstName: 'Ghita', lastName: 'Lazrak', phone: '0644000002', email: 'g.lazrak@demo.ma', profession: 'Avocate', employer: 'Cabinet Lazrak' },
   });
-  db.flush();
   console.log('🌱 Données de démonstration créées.');
+  return db.commit();
 }
 
-function seedIfEmpty() { if (!db.all('users').length) seed(); }
+async function seedIfEmpty() { if (!db.all('users').length) await seed(); }
 
-if (require.main === module) { db.load(); seed(); }
+if (require.main === module) db.ready().then(seed).then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });
 module.exports = { seed, seedIfEmpty };

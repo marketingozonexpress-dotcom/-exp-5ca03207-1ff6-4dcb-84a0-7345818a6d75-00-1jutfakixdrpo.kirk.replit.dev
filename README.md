@@ -10,7 +10,11 @@ avec un **profil complet pour le père et pour la mère** de chaque élève.
 - 🎨 Charte Valley School : bleu nuit `#00264A`, orange `#DB793C`, logotype Marcellus
 - ✨ Préchargeur avec le logo animé (tracé du cadre, apparition du logo, reflet, lettres du logotype)
 
-## Démarrer
+## Mise en ligne sur Firebase
+
+Hosting + Cloud Functions + Firestore + Storage : voir **[FIREBASE.md](FIREBASE.md)** (`npm run firebase:deploy`).
+
+## Démarrer en local
 
 ```bash
 npm install
@@ -82,8 +86,11 @@ npm run ios        # (sur Mac) ouvre Xcode → Product > Archive
 ## Architecture
 
 ```
-server.js            API REST (Express) + fichiers statiques
-server/db.js         stockage JSON (data/db.json) — remplaçable par PostgreSQL
+server.js            serveur local / Replit (API + fichiers statiques)
+functions.js         point d'entrée Firebase Cloud Functions
+server/app.js        API REST (Express)
+server/db.js         stockage : data/db.json en local, Firestore sur Firebase
+firebase.json        Hosting, Functions, règles Firestore / Storage
 server/auth.js       mots de passe (scrypt) et jetons de session signés (HMAC)
 server/seed.js       données de démonstration
 public/index.html    coque de l'app + préchargeur animé

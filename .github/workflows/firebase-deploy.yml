@@ -1,0 +1,21 @@
+# Déploiement automatique sur Firebase (Hosting + Functions + règles Firestore/Storage)
+# Prérequis : secret GitHub FIREBASE_SERVICE_ACCOUNT = clé JSON d'un compte de service du projet Firebase
+# (Console Firebase → Paramètres du projet → Comptes de service → Générer une nouvelle clé privée).
+name: Déployer sur Firebase
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - run: npx firebase-tools@14 deploy --only hosting,functions,firestore,storage --non-interactive --force

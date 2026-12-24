@@ -1,16 +1,15 @@
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 const db = require('./db');
 
-const SECRET_FILE = path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), '.secret');
-function secret() {
-  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
-  fs.mkdirSync(path.dirname(SECRET_FILE), { recursive: true });
-  if (!fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(32).toString('hex'));
-  return fs.readFileSync(SECRET_FILE, 'utf8').trim();
+// Secret de signature des sessions : variable SESSION_SECRET, sinon généré et conservé dans la base.
+let SECRET_CACHE = null;
+function secretKey() {
+  if (SECRET_CACHE) return SECRET_CACHE;
+  if (process.env.SESSION_SECRET) return (SECRET_CACHE = process.env.SESSION_SECRET);
+  let s = db.meta().secret;
+  if (!s) { s = crypto.randomBytes(32).toString('hex'); db.setMeta({ secret: s }); }
+  return (SECRET_CACHE = s);
 }
-const SECRET = secret();
 const TOKEN_TTL = 1000 * 60 * 60 * 24 * 30; // 30 jours
 
 function hashPassword(pw) {
@@ -29,13 +28,13 @@ function verifyPassword(pw, stored) {
 const b64 = (s) => Buffer.from(s).toString('base64url');
 function sign(userId) {
   const payload = b64(JSON.stringify({ uid: userId, exp: Date.now() + TOKEN_TTL }));
-  const sig = crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  const sig = crypto.createHmac('sha256', secretKey()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 function verify(token) {
   if (!token || !token.includes('.')) return null;
   const [payload, sig] = token.split('.');
-  const expected = crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  const expected = crypto.createHmac('sha256', secretKey()).update(payload).digest('base64url');
   if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString());

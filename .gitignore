@@ -10,3 +10,7 @@ data/.secret
 mobile/android-apk/build/
 mobile/android-apk/keystore/
 mobile/android-apk/*.apk
+firebase-debug.log
+firebase-debug.*.log
+.firebase/
+*-debug.log
