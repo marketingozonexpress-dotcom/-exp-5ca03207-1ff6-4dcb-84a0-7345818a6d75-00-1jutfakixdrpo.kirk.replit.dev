@@ -11,12 +11,12 @@ Les navigateurs n'accèdent jamais directement à Firestore ou Storage (`firesto
 seule l'API, qui applique les droits parent / enseignant / direction, lit et écrit.
 
 ## 1. Créer le projet (une seule fois)
-1. https://console.firebase.google.com → **Ajouter un projet** (ex. `valley-school-app`).
+1. https://console.firebase.google.com → **Ajouter un projet** (choisissez un identifiant unique, ex. `gslavallee-ecole`).
 2. Passer au forfait **Blaze** (paiement à l'usage, obligatoire pour Cloud Functions et Storage).
    Pour une école, l'usage reste en général dans le quota gratuit. Conseil : définissez une **alerte de budget** (ex. 5 €).
 3. **Firestore Database** → Créer une base → mode production → région `eur3 (europe)` ou `europe-west1`.
 4. **Storage** → Commencer → même région.
-5. Mettez l'identifiant du projet dans `.firebaserc` (à la place de `valley-school-app`).
+5. Mettez l'identifiant du projet dans `.firebaserc` (à la place de `VOTRE-ID-PROJET-FIREBASE`).
 
 ## 2. Déployer
 **Option A — depuis Replit ou un ordinateur**

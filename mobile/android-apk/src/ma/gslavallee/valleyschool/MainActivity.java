@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
+        else if (serverUrl().isEmpty()) web.loadUrl(OFFLINE + "?setup=1");
         else web.loadUrl(serverUrl() + "/");
     }
 
@@ -125,7 +126,7 @@ public class MainActivity extends Activity {
             String line = r.readLine();
             if (line != null && line.trim().startsWith("http")) return trim(line.trim());
         } catch (Exception ignored) { }
-        return "https://www.gslavallee.com";
+        return "";
     }
 
     private static String trim(String u) {
@@ -178,7 +179,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         String cur = web.getUrl();
-        if (cur != null && cur.startsWith("file:")) { web.loadUrl(serverUrl() + "/"); return; }
+        if (cur != null && cur.startsWith("file:")) { if (serverUrl().isEmpty()) finish(); else web.loadUrl(serverUrl() + "/"); return; }
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
@@ -214,7 +215,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void reload() {
-            runOnUiThread(new Runnable() { public void run() { web.loadUrl(serverUrl() + "/"); } });
+            runOnUiThread(new Runnable() { public void run() { web.loadUrl(serverUrl().isEmpty() ? OFFLINE + "?setup=1" : serverUrl() + "/"); } });
         }
     }
 }

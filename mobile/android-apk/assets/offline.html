@@ -16,15 +16,23 @@ small{color:rgba(255,255,255,.5)}
 </style></head><body>
 <img src="logo.png" alt="">
 <h1>VALLEY SCHOOL</h1>
-<p>Connexion impossible pour le moment.<br>Vérifiez votre connexion Internet puis réessayez.</p>
-<p dir="rtl">تعذّر الاتصال حالياً. تحقّق من الإنترنت ثم أعد المحاولة.</p>
-<button onclick="VSApp.reload()">Réessayer · إعادة المحاولة</button>
+<p id="m1">Connexion impossible pour le moment.<br>Vérifiez votre connexion Internet puis réessayez.</p>
+<p dir="rtl" id="m2">تعذّر الاتصال حالياً. تحقّق من الإنترنت ثم أعد المحاولة.</p>
+<button id="retry" onclick="VSApp.reload()">Réessayer · إعادة المحاولة</button>
 <button class="ghost" onclick="document.getElementById('b').style.display='flex'">⚙️ Adresse du serveur</button>
 <div class="box" id="b">
   <input id="u" inputmode="url" placeholder="https://ecole.gslavallee.com">
   <button onclick="VSApp.setServer(document.getElementById('u').value)">Enregistrer</button>
-  <button class="ghost" onclick="VSApp.resetServer()">Adresse par défaut</button>
+  <button class="ghost" id="rp" onclick="VSApp.setServer('https://5ca03207-1ff6-4dcb-84a0-7345818a6d75-00-1jutfakixdrpo.kirk.replit.dev')">Utiliser le serveur Replit du projet</button>
 </div>
 <small>05 22 69 43 42 · contact@gslavallee.com</small>
-<script>try{document.getElementById('u').value=VSApp.getServer()}catch(e){}</script>
+<script>
+try{document.getElementById('u').value=VSApp.getServer()}catch(e){}
+if(location.search.indexOf('setup')>-1){
+  document.getElementById('m1').innerHTML='Bienvenue ! Entrez l’adresse de la plateforme Valley School<br>(fournie par l’école, ex. https://….web.app).';
+  document.getElementById('m2').textContent='مرحباً! أدخل عنوان منصة Valley School الذي تقدمه المدرسة.';
+  document.getElementById('retry').style.display='none';
+  document.getElementById('b').style.display='flex';
+}
+</script>
 </body></html>
