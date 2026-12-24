@@ -63,7 +63,7 @@ Au premier lancement, des données de démonstration sont créées. Pour les ré
 
 ## Applications Android & iOS
 
-**APK Android prêt à installer : `mobile/ValleySchool-v1.0.apk`.** C'est une application native (WebView) qui ouvre la plateforme,
+**APK Android prêt à installer : `mobile/ValleySchool-v1.1.apk`.** C'est une application native (WebView) qui ouvre la plateforme,
 avec écran de démarrage au logo, envoi de photos/PDF, liens WhatsApp/téléphone, bouton retour et page hors ligne.
 L'adresse du serveur se règle dans `mobile/android-apk/assets/server.txt` avant compilation, ou dans l'app
 (*Mon profil → Adresse du serveur*, ou page hors ligne → ⚙️). Recompiler : `mobile/android-apk/build-apk.sh`.
