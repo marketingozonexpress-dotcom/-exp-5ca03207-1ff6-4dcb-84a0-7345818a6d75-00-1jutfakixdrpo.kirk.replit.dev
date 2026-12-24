@@ -1,17 +1,11 @@
-# Déploiement complet sur Firebase :
-#   site + PWA (Hosting) · API (Cloud Functions) · base de données (Firestore) · APK Android à télécharger
-#
-# Seul prérequis : le secret GitHub FIREBASE_SERVICE_ACCOUNT (clé JSON d'un compte de service
-# ayant le rôle « Éditeur » sur le projet Firebase). Voir FIREBASE.md.
-name: Déployer sur Firebase
+# (Facultatif) Hébergement sur Firebase Hosting + publication des règles Firestore.
+# Nécessite le secret FIREBASE_SERVICE_ACCOUNT (voir FIREBASE.md). Sans lui, rien n'est fait.
+# La mise en ligne principale se fait par GitHub Pages (pages.yml), sans aucune clé.
+name: Déployer sur Firebase Hosting (facultatif)
 on:
   workflow_dispatch:
   push:
     branches: [main, claude/awesome-ramanujan-0k6t4y]
-
-concurrency:
-  group: firebase-deploy
-  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -19,69 +13,18 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:
-      - name: Vérifier la clé Firebase
+      - name: Clé absente
         if: env.HAS_KEY != 'true'
-        run: echo "::notice::Secret FIREBASE_SERVICE_ACCOUNT absent — déploiement ignoré. Voir FIREBASE.md."
-
+        run: echo "::notice::Secret FIREBASE_SERVICE_ACCOUNT absent — déploiement Firebase Hosting ignoré."
       - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
-
-      - uses: actions/setup-node@v4
+      - uses: google-github-actions/auth@v2
         if: env.HAS_KEY == 'true'
-        with:
-          node-version: 20
-
-      - name: Installer les dépendances
-        if: env.HAS_KEY == 'true'
-        run: npm ci
-
-      - id: auth
-        if: env.HAS_KEY == 'true'
-        uses: google-github-actions/auth@v2
+        id: auth
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-
-      - name: Projet Firebase
+      - name: Déployer
         if: env.HAS_KEY == 'true'
         run: |
-          echo "PROJECT=${{ steps.auth.outputs.project_id }}" >> "$GITHUB_ENV"
-          echo "SITE=https://${{ steps.auth.outputs.project_id }}.web.app" >> "$GITHUB_ENV"
-
-      - name: Créer la base Firestore (si absente)
-        if: env.HAS_KEY == 'true'
-        run: |
-          npx --yes firebase-tools@14 firestore:databases:create "(default)" --location=eur3 --project "$PROJECT" --non-interactive \
-            || echo "Base Firestore déjà existante (ou création manuelle requise)."
-
-      - name: Construire l'APK Android
-        if: env.HAS_KEY == 'true'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq android-sdk-platform-23 aapt apksigner zipalign dalvik-exchange >/dev/null
-          echo "$SITE" > mobile/android-apk/assets/server.txt
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_B64 }}" ]; then
-            mkdir -p mobile/android-apk/keystore
-            echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > mobile/android-apk/keystore/valleyschool.jks
-          fi
-          VERSION_CODE=$((100 + ${{ github.run_number }})) VERSION_NAME="1.${{ github.run_number }}" mobile/android-apk/build-apk.sh
-          mkdir -p public/download
-          cp mobile/android-apk/ValleySchool-v1.${{ github.run_number }}.apk public/download/ValleySchool.apk
-        env:
-          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS || 'valleyschool' }}
-
-      - name: Déployer (Hosting + Functions + Firestore)
-        if: env.HAS_KEY == 'true'
-        run: npx --yes firebase-tools@14 deploy --only hosting,functions,firestore --project "$PROJECT" --non-interactive --force
-
-      - name: Vérifier le site
-        if: env.HAS_KEY == 'true'
-        run: |
-          sleep 10
-          curl -fsS "$SITE/api/school" | head -c 200 && echo
-          echo "::notice title=Valley School en ligne::$SITE  ·  APK : $SITE/download/ValleySchool.apk"
-
-      - uses: actions/upload-artifact@v4
-        if: env.HAS_KEY == 'true'
-        with:
-          name: ValleySchool-apk
-          path: public/download/ValleySchool.apk
+          mkdir -p public/download && cp mobile/ValleySchool-latest.apk public/download/ValleySchool.apk
+          npx -y firebase-tools@14 deploy --only hosting,firestore:rules --project "${{ steps.auth.outputs.project_id }}" --non-interactive --force

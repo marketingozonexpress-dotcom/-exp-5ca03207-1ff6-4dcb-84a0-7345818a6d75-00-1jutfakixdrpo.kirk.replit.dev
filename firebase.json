@@ -2,26 +2,10 @@
   "hosting": {
     "public": "public",
     "ignore": [
-      "firebase.json",
       "**/.*",
       "uploads/**"
     ],
-    "cleanUrls": false,
     "rewrites": [
-      {
-        "source": "/api/**",
-        "function": {
-          "functionId": "api",
-          "region": "europe-west1"
-        }
-      },
-      {
-        "source": "/uploads/**",
-        "function": {
-          "functionId": "api",
-          "region": "europe-west1"
-        }
-      },
       {
         "source": "**",
         "destination": "/index.html"
@@ -29,34 +13,7 @@
     ],
     "headers": [
       {
-        "source": "/sw.js",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
-      },
-      {
-        "source": "**/*.html",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
-      },
-      {
-        "source": "/js/**",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
-      },
-      {
-        "source": "/css/**",
+        "source": "**/*.@(html|js|css)",
         "headers": [
           {
             "key": "Cache-Control",
@@ -75,30 +32,12 @@
       }
     ]
   },
-  "functions": [
-    {
-      "source": ".",
-      "codebase": "default",
-      "runtime": "nodejs20",
-      "ignore": [
-        "node_modules",
-        ".git",
-        "public",
-        "mobile",
-        "data",
-        "firebase-debug.log",
-        "firebase-debug.*.log",
-        "*.local",
-        ".replit"
-      ]
-    }
-  ],
   "firestore": {
     "rules": "firestore.rules"
   },
   "emulators": {
-    "functions": {
-      "port": 5001
+    "auth": {
+      "port": 9099
     },
     "firestore": {
       "port": 8080

@@ -2,8 +2,8 @@
   "name": "Valley School — Espace Parents & École",
   "short_name": "Valley School",
   "description": "Inscriptions, activités, absences et devoirs — Groupe Scolaire La Vallée",
-  "start_url": "/#/home",
-  "scope": "/",
+  "start_url": "./#/home",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#00264A",
@@ -12,14 +12,14 @@
   "dir": "auto",
   "categories": ["education"],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Devoirs", "url": "/#/homework", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Absences", "url": "/#/absences", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Activités", "url": "/#/feed", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Devoirs", "url": "./#/homework", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Absences", "url": "./#/absences", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Activités", "url": "./#/feed", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

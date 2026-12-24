@@ -267,7 +267,7 @@ tr.click:hover td{background:#FAFBFD}
 /* ---------- Profile (élève / parent) ---------- */
 .profile-hero{border-radius:24px;overflow:hidden;background:#fff;box-shadow:var(--shadow);border:1px solid var(--line-2)}
 .profile-hero .cover{height:120px;background:linear-gradient(120deg,var(--navy),var(--navy-2) 55%,var(--orange));position:relative}
-.profile-hero .cover::after{content:"";position:absolute;inset:0;background:url(/img/building.jpg) center/cover;opacity:.18;mix-blend-mode:luminosity}
+.profile-hero .cover::after{content:"";position:absolute;inset:0;background:url(../img/building.jpg) center/cover;opacity:.18;mix-blend-mode:luminosity}
 .profile-hero .body{display:flex;gap:18px;align-items:flex-end;padding:0 22px 20px;margin-top:-44px;position:relative;flex-wrap:wrap}
 .profile-hero h2{font-size:23px;font-weight:800}
 .parent-card{position:relative;overflow:hidden}
@@ -280,7 +280,7 @@ tr.click:hover td{background:#FAFBFD}
 /* ---------- Auth ---------- */
 .auth{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr}
 .auth-visual{position:relative;overflow:hidden;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:var(--navy)}
-.auth-visual .bg{position:absolute;inset:0;background:url(/img/building.jpg) center/cover;transform:scale(1.05)}
+.auth-visual .bg{position:absolute;inset:0;background:url(../img/building.jpg) center/cover;transform:scale(1.05)}
 .auth-visual::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,38,74,.7) 0%,rgba(0,38,74,.45) 35%,rgba(0,22,49,.97) 92%)}
 .auth-visual > *{position:relative;z-index:1}
 .auth-visual h2{font-family:var(--brand);font-weight:400;font-size:44px;letter-spacing:.04em;line-height:1.1}

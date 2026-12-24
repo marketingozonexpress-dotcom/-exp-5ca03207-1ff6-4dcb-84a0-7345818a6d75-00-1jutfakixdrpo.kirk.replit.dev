@@ -1,8 +1,143 @@
 rules_version = '2';
-// Les données ne sont accessibles QUE par l'API (Cloud Function, SDK Admin) qui applique
-// les droits parent / enseignant / direction. Aucun accès direct depuis les navigateurs.
+// =====================================================================
+// Valley School — règles de sécurité Firestore
+// Rôles (champ "role" du document users/{uid}) : admin (direction), teacher, parent.
+//  • Direction : tout.
+//  • Enseignants : lecture de l'école ; écriture (appel, devoirs, activités) pour LEURS classes.
+//  • Parents : uniquement leurs enfants, leurs classes, leur famille et les annonces générales.
+// À copier dans Firebase Console → Firestore Database → Règles → Publier.
+// =====================================================================
 service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} { allow read, write: if false; }
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myDoc() { return /databases/$(db)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return signedIn() && exists(myDoc()); }
+    function me() { return get(myDoc()).data; }
+    function active() { return !(me().get('disabled', false) == true); }
+    function isAdmin() { return hasProfile() && me().role == 'admin' && active(); }
+    function isStaff() { return hasProfile() && me().role in ['admin', 'teacher'] && active(); }
+    function isParent() { return hasProfile() && me().role == 'parent' && active(); }
+    function myClasses() { return me().get('classIds', []); }
+    function teaches(classId) {
+      return isAdmin() || (isStaff() && request.auth.uid in get(/databases/$(db)/documents/classes/$(classId)).data.get('teacherIds', []));
+    }
+    function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ---- installation : création du tout premier compte direction
+    match /meta/setup {
+      allow read: if true;
+      allow create: if signedIn()
+        && !exists(/databases/$(db)/documents/meta/setup)
+        && request.resource.data.adminUid == request.auth.uid
+        && getAfter(myDoc()).data.role == 'admin';
+      allow update, delete: if false;
+    }
+    match /meta/demo {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---- correspondance e-mail → identifiant (connexion des parents par e-mail ou téléphone)
+    // Lecture d'un seul document dont on connaît l'empreinte SHA-256 de l'e-mail ; aucune liste possible.
+    match /logins/{h} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
+    // ---- profils (direction, enseignants, parents)
+    match /users/{uid} {
+      allow read: if request.auth.uid == uid
+        || isStaff()
+        || (signedIn() && resource.data.role in ['teacher', 'admin'])
+        || (signedIn() && request.auth.uid in resource.data.get('familyUids', []));
+      allow create: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.role == 'admin'
+            && !exists(/databases/$(db)/documents/meta/setup)
+            && existsAfter(/databases/$(db)/documents/meta/setup));
+      allow update: if isAdmin()
+        || (request.auth.uid == uid && onlyKeys(['firstName', 'lastName', 'phone', 'phoneKey', 'email', 'profession', 'employer',
+              'workPhone', 'address', 'city', 'nationality', 'avatar', 'bio', 'mustChangePassword', 'lastLoginAt', 'updatedAt']));
+      allow delete: if false;
+
+      match /notifications/{nid} {
+        allow read, update, delete: if request.auth.uid == uid;
+        allow create: if signedIn();
+      }
+    }
+
+    // ---- classes
+    match /classes/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---- élèves
+    match /students/{id} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid in resource.data.get('parentIds', []));
+      allow write: if isAdmin();
+    }
+
+    // ---- demandes d'inscription (formulaire public, sans compte)
+    match /registrations/{id} {
+      allow create: if request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['status', 'ref', 'level', 'desiredClass', 'message', 'student', 'father', 'mother', 'createdAt']);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ---- activités / annonces
+    match /activities/{id} {
+      function canRead() { return isStaff() || (signedIn() && (resource.data.audience == 'all' || resource.data.audience in myClasses())); }
+      allow read: if canRead();
+      allow create: if isStaff()
+        && (isAdmin() || request.resource.data.authorId == request.auth.uid)
+        && (request.resource.data.audience == 'all' ? isAdmin() : teaches(request.resource.data.audience));
+      allow update: if isAdmin()
+        || (isStaff() && resource.data.authorId == request.auth.uid)
+        || (canRead() && onlyKeys(['likes'])
+            && request.resource.data.likes.toSet().difference(resource.data.likes.toSet())
+                 .union(resource.data.likes.toSet().difference(request.resource.data.likes.toSet())) == [request.auth.uid].toSet())
+        || (canRead() && onlyKeys(['commentCount']) && request.resource.data.commentCount == resource.data.get('commentCount', 0) + 1);
+      allow delete: if isAdmin() || (isStaff() && resource.data.authorId == request.auth.uid);
+
+      match /comments/{cid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+        allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      }
+    }
+
+    // ---- devoirs
+    match /homework/{id} {
+      allow read: if isStaff() || (isParent() && resource.data.classId in myClasses());
+      allow create: if teaches(request.resource.data.classId) && (isAdmin() || request.resource.data.teacherId == request.auth.uid);
+      allow update: if (teaches(resource.data.classId) && request.resource.data.classId == resource.data.classId)
+        || (isParent() && resource.data.classId in myClasses() && onlyKeys(['done']));
+      allow delete: if teaches(resource.data.classId);
+    }
+
+    // ---- absences & retards
+    match /attendance/{id} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid in resource.data.get('parentIds', []));
+      allow create: if teaches(request.resource.data.classId);
+      allow update: if teaches(resource.data.classId)
+        || (isParent() && request.auth.uid in resource.data.get('parentIds', [])
+            && onlyKeys(['justification', 'justificationFile', 'justifiedAt', 'justifiedBy']));
+      allow delete: if teaches(resource.data.classId);
+    }
+    match /attendanceDays/{id} {
+      allow read: if isStaff();
+      allow create, update: if teaches(request.resource.data.classId);
+      allow delete: if isAdmin();
+    }
+
+    // ---- fichiers (photos d'activités, pièces jointes, justificatifs)
+    match /files/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && request.resource.data.data.size() < 1048000;
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+    }
   }
 }

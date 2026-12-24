@@ -1,5 +1,5 @@
 // Tableaux de bord : parent, enseignant, direction
-import { state, t, get, icon, esc, avatar, fmtDate, fmtShort, timeAgo, dueLabel, subjColor, currentChild, setChild, emptyState, todayStr } from '../core.js';
+import { backend, toast, toastErr, state, t, get, icon, esc, avatar, fmtDate, fmtShort, timeAgo, dueLabel, subjColor, currentChild, setChild, emptyState, todayStr } from '../core.js';
 
 const hello = () => { const h = new Date().getHours(); return h < 12 ? t('Bonjour') : h < 18 ? t('Bon après-midi') : t('Bonsoir'); };
 
@@ -99,6 +99,10 @@ async function adminHome({ el, setTitle }) {
   const totalLvl = Math.max(1, s.students);
   const pendingRegs = regs.filter((r) => r.status === 'pending');
   el.innerHTML = `<div>
+    ${s.students === 0 ? `<div class="hero" style="margin-bottom:16px"><div class="kicker">${t('Bienvenue sur votre plateforme')}</div><h2 style="margin-top:6px">${t('Commencez en 1 clic')}</h2>
+      <p class="muted" style="max-width:560px">${t('Chargez des données de démonstration (enseignants, classes, familles, devoirs, absences) pour découvrir la plateforme, ou commencez directement par créer vos classes.')}</p>
+      <div class="row wrap" style="margin-top:14px"><button class="btn orange" id="demoBtn">${icon('sparkle', 'sm')} ${t('Charger les données de démonstration')}</button><a class="btn ghost" href="#/classes" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)">${t('Créer mes classes')}</a></div>
+      <div class="small" id="demoMsg" style="margin-top:10px;color:#F6B07F"></div></div>` : ''}
     <div class="grid g4">
       <a class="stat" href="#/students"><div class="ic">${icon('users')}</div><div class="v">${s.students}</div><div class="l">${t('Élèves inscrits')}</div></a>
       <a class="stat orange" href="#/registrations"><div class="ic">${icon('inbox')}</div><div class="v">${s.pendingRegistrations}</div><div class="l">${t('Demandes d’inscription')}</div></a>
@@ -131,4 +135,13 @@ async function adminHome({ el, setTitle }) {
       <a class="btn ghost" href="#/staff">${icon('brief', 'sm')} ${t('Ajouter un enseignant')}</a>
     </div>
   </div>`;
+  const demo = el.querySelector('#demoBtn');
+  if (demo) demo.onclick = async () => {
+    demo.disabled = true;
+    try {
+      await backend.loadDemoData((m) => { const x = el.querySelector('#demoMsg'); if (x) x.textContent = t(m); });
+      toast(t('Données de démonstration chargées ✅'));
+      location.reload();
+    } catch (e) { toastErr(e); demo.disabled = false; }
+  };
 }

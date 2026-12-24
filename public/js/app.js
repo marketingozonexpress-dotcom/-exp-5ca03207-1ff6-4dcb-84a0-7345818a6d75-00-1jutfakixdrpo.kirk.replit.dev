@@ -1,6 +1,6 @@
 // Point d'entrée : préchargeur, routeur, coque de l'application
-import { state, t, applyLang, setLang, refreshMe, icon, esc, avatar, $, $$, logout, get, roleLabel, modal } from './core.js';
-import { loginPage, registerPage } from './pages/auth.js';
+import { state, t, applyLang, setLang, refreshMe, icon, esc, avatar, $, $$, logout, get, roleLabel, modal, backend, toastErr, lightbox } from './core.js';
+import { loginPage, registerPage, setupPage, configPage } from './pages/auth.js';
 import { homePage } from './pages/home.js';
 import { feedPage } from './pages/feed.js';
 import { homeworkPage } from './pages/homework.js';
@@ -74,7 +74,7 @@ function shell() {
   $('#app').innerHTML = `
   <div class="shell">
     <aside class="side">
-      <a class="side-brand" href="#/home"><img src="/img/logo.png" alt="Valley School"><div><b>VALLEY SCHOOL</b><small>${t('Maternelle · Primaire · Collège · Lycée')}</small></div></a>
+      <a class="side-brand" href="#/home"><img src="img/logo.png" alt="Valley School"><div><b>VALLEY SCHOOL</b><small>${t('Maternelle · Primaire · Collège · Lycée')}</small></div></a>
       <nav>${desk.map((x) => `${x.sec ? `<div class="nav-label">${t(x.sec)}</div>` : ''}<a class="nav-item" href="${x.h}">${icon(x.i)}<span>${t(x.l)}</span>${x.pill ? '<span class="pill hide" data-pill="reg"></span>' : ''}</a>`).join('')}</nav>
       <div class="side-foot">
         <a class="side-user" href="#/profile">${avatar(u, 'sm')}<div class="grow"><div class="ellipsis" style="font-weight:700;font-size:14px">${esc(u.name)}</div><div class="xs" style="color:rgba(255,255,255,.55)">${roleLabel(u.role)}</div></div>${icon('chevron', 'sm flip')}</a>
@@ -82,7 +82,7 @@ function shell() {
     </aside>
     <div class="main">
       <header class="topbar">
-        <img class="mobile-brand" src="/img/logo.png" alt="">
+        <img class="mobile-brand" src="img/logo.png" alt="">
         <div class="grow"><h1 id="pageTitle"></h1><div class="sub" id="pageSub"></div></div>
         <div class="top-actions">
           <button class="icon-btn lang-btn" id="langBtn" title="Langue">${state.lang === 'ar' ? 'FR' : 'ع'}</button>
@@ -117,7 +117,9 @@ export function setTitle(title, sub = '') {
 async function route() {
   const hash = location.hash || '#/home';
   // pages publiques
+  if (!backend.configured) return configPage($('#app'));
   if (hash.startsWith('#/register')) return registerPage($('#app'));
+  if (!state.token && hash === '#/setup') return setupPage($('#app'), onLogin);
   if (!state.token) { if (hash !== '#/login') history.replaceState(null, '', '#/login'); return loginPage($('#app'), onLogin); }
   if (hash === '#/login') { location.hash = '#/home'; return; }
   if (!state.user) {
@@ -185,14 +187,32 @@ function hidePreloader() {
 }
 
 window.addEventListener('hashchange', route);
+// Fichiers stockés dans Firestore : ouverture à la demande
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="#file:"]');
+  if (!a) return;
+  e.preventDefault();
+  backend.openFile(a.getAttribute('href').slice(6)).catch(toastErr);
+});
+
 (async () => {
-  try { await route(); } finally { hidePreloader(); }
+  try {
+    if (backend.configured) {
+      const u = await backend.currentUser();
+      if (u) state.token = 'firebase';
+      else if (!(location.hash || '').startsWith('#/register')) {
+        const st = await backend.setupStatus().catch(() => ({ done: true }));
+        if (!st.done) history.replaceState(null, '', '#/setup');
+      }
+    }
+    await route();
+  } finally { hidePreloader(); }
   if (state.user) pollBadges();
   setInterval(pollBadges, 60000);
 })();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installPrompt = e; });
 export { logout };

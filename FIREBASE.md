@@ -1,78 +1,43 @@
-# Mettre Valley School en ligne sur Firebase
+# Mettre Valley School en ligne avec Firebase — depuis un téléphone
 
-Tout est automatique via **GitHub Actions** (`.github/workflows/firebase-deploy.yml`). À chaque mise à jour du code :
+La plateforme fonctionne **100 % sur Firebase** : comptes = *Firebase Authentication*, données = *Cloud Firestore*,
+sécurité = `firestore.rules`. **Aucun serveur**, forfait **gratuit Spark**, **aucune carte bancaire**.
+Le site est publié gratuitement par **GitHub Pages**.
 
-| Élément | Service Firebase |
-|---|---|
-| Site web + PWA (`public/`) | **Hosting** → `https://<id-projet>.web.app` |
-| API (`server/app.js`) | **Cloud Functions** 2ᵉ gén. (`europe-west1`, fonction `api`) |
-| Données + photos / justificatifs / PDF | **Firestore** (collections `vs_*`) |
-| Application Android | APK construit et publié sur `https://<id-projet>.web.app/download/ValleySchool.apk` |
+## 1. Créer le projet Firebase (≈ 5 min, dans Chrome sur le téléphone)
+1. Ouvrir **console.firebase.google.com** → **Créer un projet** → nom : `Valley School` → (Analytics : désactiver) → Créer.
+2. Menu **Créer → Authentication** → **Commencer** → onglet *Sign-in method* → **Adresse e-mail/Mot de passe** → Activer → Enregistrer.
+3. Toujours dans Authentication → onglet **Paramètres → Domaines autorisés** → **Ajouter un domaine** :
+   `marketingozonexpress-dotcom.github.io`
+4. Menu **Créer → Firestore Database** → **Créer une base de données** → emplacement `eur3 (Europe)` → **mode production** → Créer.
+5. Onglet **Règles** → effacer tout → coller le contenu du fichier [`firestore.rules`](firestore.rules) → **Publier**.
+6. ⚙️ **Paramètres du projet** → en bas *Vos applications* → icône **`</>` (Web)** → nom `Valley School` → Enregistrer.
+   Copier le bloc **`firebaseConfig`** (apiKey, authDomain, projectId…).
+   👉 Ces valeurs ne sont **pas secrètes** (elles sont visibles dans toute application web) : on peut les envoyer à Claude
+   ou les coller dans [`public/firebase-config.js`](public/firebase-config.js).
 
-Les navigateurs n'accèdent jamais directement à Firestore (`firestore.rules` = tout refusé) : seule l'API,
-qui applique les droits parent / enseignant / direction, lit et écrit.
+## 2. Publier le site (GitHub Pages, gratuit)
+GitHub → ce dépôt → **Settings → Pages → Source : GitHub Actions**. Chaque modification publie automatiquement le site :
 
-## Configuration (une seule fois, ~10 minutes)
+**https://marketingozonexpress-dotcom.github.io/-exp-5ca03207-1ff6-4dcb-84a0-7345818a6d75-00-1jutfakixdrpo.kirk.replit.dev/**
 
-### 1. Créer le projet Firebase
-1. https://console.firebase.google.com → **Ajouter un projet**. Choisissez un identifiant **unique**
-   (ex. `gslavallee-ecole`). Il donnera l'adresse `https://gslavallee-ecole.web.app`.
-2. En bas à gauche : **Passer au forfait Blaze** (obligatoire pour Cloud Functions).
-   Pour une école, l'usage reste en général dans le quota gratuit. Créez une **alerte de budget** (ex. 5 €).
+## 3. Première ouverture
+1. Ouvrir l'adresse → écran **« Créer le compte de la direction »** → e-mail + mot de passe de l'administrateur.
+2. Sur le tableau de bord : **« Charger les données de démonstration »** (facultatif) pour tester avec des familles fictives,
+   ou commencer directement : Classes → Enseignants → Élèves (avec fiches père & mère).
+3. Les parents s'inscrivent via **« Inscrire mon enfant »** ; la direction valide et reçoit les identifiants à transmettre
+   (bouton WhatsApp). Un parent se connecte avec **son téléphone ou son e-mail**.
 
-### 2. Créer la clé de déploiement
-1. https://console.cloud.google.com/iam-admin/serviceaccounts → sélectionnez le projet.
-2. **Créer un compte de service** → nom `github-deploy` → rôle **Éditeur** (Basic → Editor) → OK.
-3. Cliquez sur le compte → onglet **Clés** → **Ajouter une clé** → **JSON** : un fichier est téléchargé.
-
-### 3. Donner la clé à GitHub
-1. Sur GitHub : dépôt → **Settings → Secrets and variables → Actions → New repository secret**.
-2. Nom : `FIREBASE_SERVICE_ACCOUNT` · Valeur : **tout le contenu** du fichier JSON → **Add secret**.
-3. Onglet **Actions → Déployer sur Firebase → Run workflow**.
-
-Après 5 à 8 minutes, le résumé du workflow affiche l'adresse du site et le lien de l'APK.
-Si la toute première exécution échoue sur Cloud Functions (droits encore en cours d'activation chez Google),
-relancez-la une fois (**Re-run jobs**).
-
-> 🔒 Ne partagez jamais le fichier JSON (ni par WhatsApp, ni dans un chat) : il donne accès au projet.
-> Supprimez-le de votre ordinateur une fois enregistré dans GitHub.
-
-## Premier accès
-Au premier appel, l'API crée les données de démonstration :
-
-| Rôle | Identifiant | Mot de passe |
-|---|---|---|
-| Direction | `admin@gslavallee.com` | `admin123` |
-| Enseignant | `k.benali@gslavallee.com` | `prof123` |
-| Parent | `pere@demo.ma` / `mere@demo.ma` | `parent123` |
-
-➡️ Changez immédiatement le mot de passe de la direction (*Mon profil*). Avant d'ouvrir aux familles, supprimez
-les collections `vs_*` dans la console Firestore pour repartir d'une base propre (un nouvel admin démo sera recréé :
-changez son mot de passe).
+Comptes de démonstration (après chargement) : enseignants `k.benali@gslavallee.com` / `prof123`,
+parents `pere@demo.ma` ou `0611000001` / `parent123`, `mere@demo.ma` ou `0611000002` / `parent123`.
 
 ## Application Android
-- Téléchargement : `https://<id-projet>.web.app/download/ValleySchool.apk` (lien aussi affiché sur la page de
-  connexion depuis un téléphone Android).
-- L'APK est reconstruit à chaque déploiement. Pour pouvoir mettre à jour sans désinstaller, ajoutez une clé de
-  signature fixe : secrets `ANDROID_KEYSTORE_B64` (fichier `.jks` encodé en base64) et `ANDROID_KEYSTORE_PASS`.
+`mobile/ValleySchool-latest.apk` (aussi téléchargeable depuis l'écran de connexion du site) ouvre directement l'adresse ci-dessus.
 
-## Déployer sans GitHub (optionnel)
-```bash
-npm install
-npx firebase-tools login --no-localhost
-npx firebase-tools firestore:databases:create "(default)" --location=eur3 --project <id-projet>
-npx firebase-tools deploy --only hosting,functions,firestore --project <id-projet>
-```
+## Limites du forfait gratuit (largement suffisantes pour une école)
+50 000 lectures / 20 000 écritures par jour, 1 Go de données. Les photos sont compressées (≈ 150 Ko) et stockées dans Firestore.
 
-## Tester en local avec les émulateurs
-```bash
-npm run firebase:emulators       # http://127.0.0.1:5000 (Java 25+ requis)
-```
-
-## Notes techniques
-- La fonction tourne avec `maxInstances: 1` : les données sont en mémoire et chaque modification est écrite
-  dans Firestore **avant** la réponse. Une instance gère largement une école (80 requêtes simultanées).
-- Après une période d'inactivité, le premier chargement prend 2 à 4 s. Pour l'éviter : `minInstances: 1`
-  dans `functions.js` (quelques euros par mois).
-- Les fichiers envoyés sont stockés dans Firestore (`vs_files`, morceaux de 900 Ko) et mis en cache par le CDN.
-- Le mode local (`npm start`, Replit) continue de fonctionner avec `data/db.json`.
+## (Facultatif) Firebase Hosting au lieu de GitHub Pages
+Secret GitHub `FIREBASE_SERVICE_ACCOUNT` (clé JSON d'un compte de service rôle *Éditeur*) → le workflow
+« Déployer sur Firebase Hosting » publie le site sur `https://<projet>.web.app` et les règles Firestore.
+⚠️ Ne jamais envoyer cette clé JSON dans une conversation.

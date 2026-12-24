@@ -1,12 +1,13 @@
 // Noyau : API, état, traduction, composants d'interface
 import { AR } from './i18n.js';
+import * as backend from './backend.js';
 
-const CFG = window.VS_CONFIG || {};
-export const API_BASE = (CFG.apiBase || '').replace(/\/$/, '');
+export { backend };
+export const API_BASE = '';
 
 /* ---------------- état ---------------- */
 export const state = {
-  token: localStorage.getItem('vs_token'),
+  token: null, // défini quand une session Firebase est active
   user: null, school: null, children: [], classes: [], unread: 0,
   lang: localStorage.getItem('vs_lang') || 'fr',
   childId: localStorage.getItem('vs_child') || null,
@@ -28,20 +29,14 @@ export function applyLang() {
 }
 export function setLang(l) { state.lang = l; localStorage.setItem('vs_lang', l); applyLang(); }
 
-/* ---------------- API ---------------- */
-export async function api(path, { method = 'GET', body, auth = true } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
-  if (auth && state.token) headers.Authorization = `Bearer ${state.token}`;
-  let res;
+/* ---------------- API (Firebase) ---------------- */
+export async function api(path, { method = 'GET', body } = {}) {
   try {
-    res = await fetch(API_BASE + '/api' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    return await backend.request(path, { method, body });
   } catch (e) {
-    throw new Error(t('Connexion impossible. Vérifiez votre réseau.'));
+    if (e.status === 401) { logout(true); }
+    throw new Error(t(e.message || 'Erreur'));
   }
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && auth) { logout(true); throw new Error(data.error || 'Session expirée'); }
-  if (!res.ok) throw new Error(data.error || 'Erreur');
-  return data;
 }
 export const get = (p) => api(p);
 export const post = (p, body) => api(p, { method: 'POST', body: body || {} });
@@ -49,7 +44,7 @@ export const put = (p, body) => api(p, { method: 'PUT', body });
 export const del = (p) => api(p, { method: 'DELETE' });
 
 export function logout(silent) {
-  localStorage.removeItem('vs_token');
+  backend.logout().catch(() => {});
   state.token = null; state.user = null; state.children = [];
   if (!silent) toast(t('À bientôt 👋'));
   location.hash = '#/login';
@@ -103,11 +98,12 @@ export function avatar(person, size = '') {
   if (!person) return `<div class="av ${size}">?</div>`;
   const name = person.name || `${person.firstName || ''} ${person.lastName || ''}`;
   const src = person.photo || person.avatar;
-  if (src) return `<img class="av ${size}" src="${esc(API_BASE + src)}" alt="">`;
+  if (src) return `<img class="av ${size}" src="${esc(src)}" alt="">`;
   const c = AV_COLORS[(name.charCodeAt(0) + name.length) % 4];
   return `<div class="av ${size} ${c}">${esc(initials(name))}</div>`;
 }
-export const fileUrl = (u) => (u && u.startsWith('/') ? API_BASE + u : u);
+// Fichiers stockés dans Firestore : « fs:<id> » → ouverts à la demande (voir app.js)
+export const fileUrl = (u) => (u && u.startsWith('fs:') ? '#file:' + u.slice(3) : u);
 export const roleLabel = (r) => ({ admin: t('Administration'), teacher: t('Enseignant(e)'), parent: t('Parent') }[r] || r);
 export const relLabel = (r) => ({ father: t('Père'), mother: t('Mère'), guardian: t('Tuteur') }[r] || '');
 const SUBJ_COLORS = { 'Mathématiques': '#00264A', 'Français': '#DB793C', 'Arabe': '#2A8C77', 'Sciences': '#3C7BC4', 'Anglais': '#8358C2', 'Éveil': '#E39A1B', 'Éducation islamique': '#1F8A5B', 'Histoire-Géo': '#A34A6B', 'Physique-Chimie': '#2E5E9A', 'SVT': '#4C9A2A', 'Informatique': '#475569' };

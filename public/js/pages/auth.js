@@ -1,5 +1,5 @@
 // Connexion & pré-inscription en ligne
-import { state, t, api, icon, esc, toast, toastErr, field, formData, setLang, $, fmtDate } from '../core.js';
+import { state, t, api, icon, esc, toast, toastErr, field, formData, setLang, $, fmtDate, backend } from '../core.js';
 
 const langSwitch = () => `<button class="btn xs ghost" id="authLang" style="position:absolute;top:calc(16px + env(safe-area-inset-top));inset-inline-end:16px;z-index:5">${icon('globe', 'sm')} ${state.lang === 'ar' ? 'Français' : 'العربية'}</button>`;
 
@@ -21,7 +21,7 @@ export function loginPage(root, onLogin) {
     <section class="auth-form" style="position:relative">
       ${langSwitch()}
       <div class="auth-box">
-        <div class="auth-logo"><img src="/img/logo.png" alt=""><div><b>VALLEY SCHOOL</b><small>${t('Espace Parents & École')}</small></div></div>
+        <div class="auth-logo"><img src="img/logo.png" alt=""><div><b>VALLEY SCHOOL</b><small>${t('Espace Parents & École')}</small></div></div>
         <h2 style="font-size:26px;font-weight:800">${t('Connexion')}</h2>
         <p class="muted" style="margin:6px 0 24px">${t('Accédez au suivi scolaire de vos enfants.')}</p>
         <form id="loginForm" class="stack">
@@ -31,8 +31,8 @@ export function loginPage(root, onLogin) {
         </form>
         <div class="row" style="margin:22px 0 0;gap:12px"><div style="height:1px;background:var(--line);flex:1"></div><span class="small muted">${t('Nouvelle famille ?')}</span><div style="height:1px;background:var(--line);flex:1"></div></div>
         <a href="#/register" class="btn ghost block" style="margin-top:14px;height:50px">${icon('sparkle')} ${t('Demande d’inscription en ligne')}</a>
-        <a href="/download/ValleySchool.apk" id="apkLink" class="btn ghost block hide" style="margin-top:10px;height:50px" download>${icon('smartphone')} ${t("Télécharger l'application Android")}</a>
-        <div class="demo">
+        <a href="download/ValleySchool.apk" id="apkLink" class="btn ghost block hide" style="margin-top:10px;height:50px" download>${icon('smartphone')} ${t("Télécharger l'application Android")}</a>
+        <div class="demo hide" id="demoBox">
           <b>${t('Comptes de démonstration')}</b>
           <div class="grid g3" style="margin-top:10px;gap:8px">
             <button data-demo="pere@demo.ma|parent123">👨‍👧 ${t('Parent')}<br><span class="muted xs">pere@demo.ma</span></button>
@@ -45,8 +45,9 @@ export function loginPage(root, onLogin) {
   </div>`;
   $('#authLang').onclick = () => { setLang(state.lang === 'ar' ? 'fr' : 'ar'); loginPage(root, onLogin); };
   if (/android/i.test(navigator.userAgent) && !window.VSApp) {
-    fetch('/download/ValleySchool.apk', { method: 'HEAD' }).then((r) => { if (r.ok && /android|octet/.test(r.headers.get('content-type') || '')) $('#apkLink')?.classList.remove('hide'); }).catch(() => {});
+    fetch('download/ValleySchool.apk', { method: 'HEAD' }).then((r) => { if (r.ok && /android|octet/.test(r.headers.get('content-type') || '')) $('#apkLink')?.classList.remove('hide'); }).catch(() => {});
   }
+  backend.demoLoaded().then((ok) => { if (ok) $('#demoBox')?.classList.remove('hide'); }).catch(() => {});
   const form = $('#loginForm');
   root.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => {
     const [i, p] = b.dataset.demo.split('|');
@@ -57,7 +58,7 @@ export function loginPage(root, onLogin) {
     const btn = form.querySelector('button'); btn.disabled = true; btn.textContent = t('Connexion…');
     try {
       const r = await api('/auth/login', { method: 'POST', body: formData(form), auth: false });
-      state.token = r.token; localStorage.setItem('vs_token', r.token);
+      state.token = r.token;
       toast(t('Bienvenue {name} !', { name: r.user.firstName }));
       await onLogin();
     } catch (err) { toastErr(err); btn.disabled = false; btn.textContent = t('Se connecter'); }
@@ -80,9 +81,9 @@ export function registerPage(root) {
   const STEPS = [t('Élève'), t('Père'), t('Mère'), t('Validation')];
 
   const parentFields = (who, d) => `<div class="grid g2">
-    ${field(t('Prénom'), `${who}.firstName`, { value: d.firstName, req: true })}
-    ${field(t('Nom'), `${who}.lastName`, { value: d.lastName, req: true })}
-    ${field(t('Téléphone mobile'), `${who}.phone`, { type: 'tel', value: d.phone, req: true, ph: '06 00 00 00 00' })}
+    ${field(t('Prénom'), `${who}.firstName`, { value: d.firstName })}
+    ${field(t('Nom'), `${who}.lastName`, { value: d.lastName })}
+    ${field(t('Téléphone mobile'), `${who}.phone`, { type: 'tel', value: d.phone, ph: '06 00 00 00 00' })}
     ${field(t('E-mail'), `${who}.email`, { type: 'email', value: d.email, ph: 'nom@mail.com' })}
     ${field(t('Profession'), `${who}.profession`, { value: d.profession })}
     ${field(t('Employeur / Société'), `${who}.employer`, { value: d.employer })}
@@ -124,7 +125,7 @@ export function registerPage(root) {
     }
     root.innerHTML = `<div class="reg-page">${langSwitch()}
       <div class="reg-head"><div class="in">
-        <a href="#/login" class="row" style="gap:12px"><img src="/img/logo.png" style="width:50px;height:50px;border-radius:8px;background:#fff;padding:2px" alt=""><div><b class="brand-font" style="font-size:20px;font-weight:400">VALLEY SCHOOL</b><div class="xs" style="color:#F6B07F;letter-spacing:.14em;text-transform:uppercase;font-weight:700">${t('Inscription en ligne')}</div></div></a>
+        <a href="#/login" class="row" style="gap:12px"><img src="img/logo.png" style="width:50px;height:50px;border-radius:8px;background:#fff;padding:2px" alt=""><div><b class="brand-font" style="font-size:20px;font-weight:400">VALLEY SCHOOL</b><div class="xs" style="color:#F6B07F;letter-spacing:.14em;text-transform:uppercase;font-weight:700">${t('Inscription en ligne')}</div></div></a>
         <h2 style="font-size:28px;font-weight:800;margin-top:26px">${t('Demande d’inscription')}</h2>
         <p style="color:rgba(255,255,255,.75);margin:6px 0 0">${t('Remplissez le dossier en 3 minutes. La direction vous contactera pour finaliser l’inscription.')}</p>
       </div></div>
@@ -147,6 +148,7 @@ export function registerPage(root) {
       e.preventDefault();
       collect();
       if (step < 3) {
+        if (step === 1 && !data.father.firstName && !data.father.phone) { step++; draw(); window.scrollTo(0, 0); return; }
         if (step === 2 && !data.father.phone && !data.mother.phone) return toast(t('Au moins un numéro de téléphone est requis.'), 'err');
         step++; draw(); window.scrollTo(0, 0); return;
       }
@@ -172,4 +174,45 @@ export function registerPage(root) {
       <a href="#/login" class="btn">${t("Retour à l'accueil")}</a></div></div></div>`;
   }
   draw();
+}
+
+/* ---------------- installation : premier compte direction ---------------- */
+const simpleShell = (inner) => `<div class="reg-page"><div class="reg-head"><div class="in">
+  <div class="row" style="gap:12px"><img src="img/logo.png" style="width:50px;height:50px;border-radius:8px;background:#fff;padding:2px" alt=""><div><b class="brand-font" style="font-size:20px;font-weight:400">VALLEY SCHOOL</b><div class="xs" style="color:#F6B07F;letter-spacing:.14em;text-transform:uppercase;font-weight:700">${t('Installation de la plateforme')}</div></div></div>
+  </div></div><div class="reg-body"><div class="card" style="padding:22px">${inner}</div></div></div>`;
+
+export function setupPage(root, onLogin) {
+  document.title = 'Installation · Valley School';
+  root.innerHTML = simpleShell(`
+    <h2 style="font-size:24px;font-weight:800">${t('Créer le compte de la direction')}</h2>
+    <p class="muted" style="margin:6px 0 20px">${t('Première ouverture de la plateforme : créez le compte administrateur. Il pourra ensuite ajouter les enseignants, les classes, les élèves et les parents.')}</p>
+    <form id="sf" class="stack"><div class="grid g2">
+      ${field(t('Prénom'), 'firstName', { req: true, value: 'Direction' })}${field(t('Nom'), 'lastName', { value: 'Valley School' })}</div>
+      ${field(t('E-mail'), 'email', { type: 'email', req: true, ph: 'admin@gslavallee.com' })}
+      ${field(t('Mot de passe'), 'password', { type: 'password', req: true, ph: t('6 caractères minimum') })}
+      <button class="btn orange block" style="height:50px">${icon('check', 'sm')} ${t('Créer le compte et commencer')}</button>
+    </form>`);
+  $('#sf').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try {
+      const r = await backend.createFirstAdmin(formData(e.target));
+      state.token = r.token;
+      toast(t('Bienvenue {name} !', { name: r.user.firstName }));
+      await onLogin();
+    } catch (err) { toastErr(err); btn.disabled = false; }
+  };
+}
+
+export function configPage(root) {
+  document.title = 'Configuration · Valley School';
+  root.innerHTML = simpleShell(`
+    <h2 style="font-size:22px;font-weight:800">${t('Configuration Firebase requise')}</h2>
+    <p class="muted">${t('La plateforme fonctionne avec Firebase. Renseignez la configuration de votre projet dans le fichier')} <code>public/firebase-config.js</code>.</p>
+    <ol class="small" style="line-height:1.8;padding-inline-start:20px">
+      <li>Firebase Console → ${t('Créer un projet')}</li>
+      <li>Authentication → ${t('Activer « E-mail / mot de passe »')}</li>
+      <li>Firestore Database → ${t('Créer la base, puis coller les règles')} <code>firestore.rules</code></li>
+      <li>⚙️ ${t('Paramètres du projet → Ajouter une application Web → copier firebaseConfig')}</li>
+    </ol>`);
 }

@@ -34,8 +34,8 @@ function parentCard(p, rel, { admin, self }) {
 }
 function bindResets(root) {
   root.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => {
-    if (!(await confirmBox(t('Générer un nouveau mot de passe pour ce compte ?')))) return;
-    try { const r = await post(`/users/${b.dataset.reset}/reset-password`); showCredentials(r.credentials, t('Nouveaux identifiants')); } catch (e) { toastErr(e); }
+    if (!(await confirmBox(t('Envoyer un e-mail de réinitialisation du mot de passe ?')))) return;
+    try { const r = await post(`/users/${b.dataset.reset}/reset-password`); if (r.sent) toast(t('E-mail de réinitialisation envoyé à {e}', { e: r.email })); else showCredentials(r.credentials, t('Nouveaux identifiants')); } catch (e) { toastErr(e); }
   });
 }
 

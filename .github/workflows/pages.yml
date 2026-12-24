@@ -1,0 +1,43 @@
+# Mise en ligne GRATUITE de la plateforme sur GitHub Pages (aucun serveur, données dans Firebase).
+# À activer une seule fois : GitHub → Settings → Pages → Source : « GitHub Actions ».
+name: Mettre en ligne (GitHub Pages)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/awesome-ramanujan-0k6t4y]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer le site
+        run: |
+          mkdir -p public/download
+          cp mobile/ValleySchool-latest.apk public/download/ValleySchool.apk
+          touch public/.nojekyll
+      - uses: actions/configure-pages@v5
+        id: pages
+        continue-on-error: true
+      - name: Pages pas encore activé
+        if: steps.pages.outcome == 'failure'
+        run: echo "::warning::Activez GitHub Pages - Settings → Pages → Source - GitHub Actions, puis relancez."
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outcome == 'success'
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        if: steps.pages.outcome == 'success'
+        id: deployment
