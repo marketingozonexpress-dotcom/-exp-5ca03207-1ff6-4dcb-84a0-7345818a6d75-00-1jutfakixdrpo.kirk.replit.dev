@@ -1,0 +1,9 @@
+node_modules/
+data/*.json
+public/uploads/*
+!public/uploads/.gitkeep
+mobile/node_modules/
+mobile/android/
+mobile/ios/
+.env
+data/.secret

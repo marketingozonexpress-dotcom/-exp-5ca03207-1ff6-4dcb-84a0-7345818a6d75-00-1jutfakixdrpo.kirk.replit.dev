@@ -1,0 +1,12 @@
+{
+  "appId": "ma.gslavallee.valleyschool",
+  "appName": "Valley School",
+  "webDir": "../public",
+  "server": {
+    "url": "https://VOTRE-DOMAINE-ICI",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": { "backgroundColor": "#00264A" },
+  "ios": { "backgroundColor": "#00264A", "contentInset": "always" }
+}
